@@ -1,12 +1,15 @@
 package com.estudo.medicos.service;
 
 import java.util.List;
-import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
 import com.estudo.medicos.entity.Medico;
+import com.estudo.medicos.exception.DadosDuplicadosException;
+import com.estudo.medicos.exception.MedicoNaoEncontradoException;
 import com.estudo.medicos.repository.MedicoRepository;
+
+import jakarta.transaction.Transactional;
 
 @Service
 public class MedicoService {
@@ -19,9 +22,24 @@ public class MedicoService {
         this.medicoRepository = medicoRepository;
     }
 
-    // Método para cadastrar um novo médico no banco de dados
+    // Cadastra um novo médico
+    @Transactional
     public Medico cadastrarMedico(Medico medico) {
-        // Lógica para cadastrar um médico no banco de dados
+
+        // Verifica se o CRM já está cadastrado
+        if (medicoRepository.existsByCrm(medico.getCrm())) {
+            throw new DadosDuplicadosException(
+                "Já existe um médico cadastrado com este CRM."
+            );
+        }
+
+        // Verifica se o email já está cadastrado
+        if (medicoRepository.existsByEmail(medico.getEmail())) {
+            throw new DadosDuplicadosException(
+                "Já existe um médico cadastrado com este email."
+            );
+        }
+
         return medicoRepository.save(medico);
     }
 
@@ -30,45 +48,62 @@ public class MedicoService {
         return medicoRepository.findAll();
     }
 
-    // Método para buscar um médico pelo seu ID
-    public Optional<Medico> buscarMedicoPorId(Long id) {
-        return medicoRepository.findById(id);
+    // Busca um médico pelo ID
+    public Medico buscarMedicoPorId(Long id) {
+        return medicoRepository.findById(id)
+            .orElseThrow(() ->
+                new MedicoNaoEncontradoException(
+                    "Médico não encontrado com o ID: " + id
+                )
+            );
     }
 
-    // Método para atualizar as informações de um médico existente
+    // Atualiza as informações de um médico
+    @Transactional
     public Medico atualizarMedico(Long id, Medico medicoAtualizado) {
 
-        // Verifica se o médico com o ID fornecido existe no banco de dados
-        Optional<Medico> medicoExistente = medicoRepository.findById(id);
+        // Busca o médico existente
+        Medico medico = buscarMedicoPorId(id);
 
-        // Se o médico existir, atualiza suas informações e salva no banco de dados
-        if (medicoExistente.isPresent()) {
+        // Verifica se outro médico possui o CRM informado
+        if (medicoRepository.existsByCrmAndIdNot(
+                medicoAtualizado.getCrm(), id)) {
 
-            Medico medico = medicoExistente.get();                          // Obtém o médico existente do Optional
-            medico.setNome(medicoAtualizado.getNome());                     // Atualiza o nome do médico
-            medico.setCrm(medicoAtualizado.getCrm());                       // Atualiza o CRM do médico
-            medico.setEmail(medicoAtualizado.getEmail());                   // Atualiza o email do médico
-            medico.setTelefone(medicoAtualizado.getTelefone());             // Atualiza o telefone do médico
-            medico.setEspecialidade(medicoAtualizado.getEspecialidade());   // Atualiza a especialidade do médico
-            medico.setAtivo(medicoAtualizado.isAtivo());                    // Atualiza o status de ativo do médico
-
-            return medicoRepository.save(medico);                           // Atualize outros campos conforme necessário
-        } else {
-            throw new RuntimeException("Médico não encontrado com o ID: " + id);
+            throw new DadosDuplicadosException(
+                "O CRM informado já pertence a outro médico."
+            );
         }
+
+        // Verifica se outro médico possui o email informado
+        if (medicoRepository.existsByEmailAndIdNot(
+                medicoAtualizado.getEmail(), id)) {
+
+            throw new DadosDuplicadosException(
+                "O email informado já pertence a outro médico."
+            );
+        }
+
+        // Atualiza as informações do médico
+        medico.setNome(medicoAtualizado.getNome());
+        medico.setCrm(medicoAtualizado.getCrm());
+        medico.setEmail(medicoAtualizado.getEmail());
+        medico.setTelefone(medicoAtualizado.getTelefone());
+        medico.setEspecialidade(medicoAtualizado.getEspecialidade());
+        medico.setAtivo(medicoAtualizado.isAtivo());
+
+        return medicoRepository.save(medico);
     }
 
-    // Método para excluir um médico pelo seu ID
+    // Realiza a exclusão lógica de um médico
+    @Transactional
     public void excluirMedico(Long id) {
-        
-        // Verifica se o médico com o ID fornecido existe no banco de dados
-        Optional<Medico> medicoExistente = medicoRepository.findById(id);
 
-        // Se o médico existir, exclui-o do banco de dados
-        if (medicoExistente.isPresent()) {
-            medicoRepository.deleteById(id);
-        } else {
-            throw new RuntimeException("Médico não encontrado com o ID: " + id);
-        }
+        // Busca o médico existente
+        Medico medico = buscarMedicoPorId(id);
+
+        // Desativa o cadastro sem remover do banco de dados
+        medico.setAtivo(false);
+
+        medicoRepository.save(medico);
     }
 }
