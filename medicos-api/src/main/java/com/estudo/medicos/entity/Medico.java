@@ -36,7 +36,7 @@ public class Medico {
     private String telefone; // Telefone do médico
 
     @Column(nullable = false)
-    private boolean ativo; // Indica se o médico está ativo
+    private boolean ativo = true; // Indica se o médico está ativo
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
