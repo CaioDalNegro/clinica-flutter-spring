@@ -225,6 +225,20 @@ class MedicoServiceTest {
         assertThat(medicoRepository.findById(id).orElseThrow().isAtivo()).isFalse();
     }
 
+    // Testa que a listagem não retorna médicos inativos
+    @Test
+    @DisplayName("Não deve listar médicos inativos")
+    void naoDeveListarMedicosInativos() {
+        salvar("CRM-1", "ana@clinica.com");
+        Long idInativo = salvar("CRM-2", "bia@clinica.com");
+        medicoService.excluirMedico(idInativo);
+        sincronizarComBanco();
+
+        assertThat(medicoService.listarMedicos())
+            .extracting(Medico::getCrm)
+            .containsExactly("CRM-1");
+    }
+
     // Salva direto pelo repositório, sem passar pelas regras do service
     private Long salvar(String crm, String email) {
         Long id = medicoRepository.save(novoMedico(crm, email)).getId();

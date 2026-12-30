@@ -45,7 +45,7 @@ public class MedicoService {
 
     // Método para listar todos os médicos cadastrados no banco de dados
     public List<Medico> listarMedicos() {
-        return medicoRepository.findAll();
+        return medicoRepository.findByAtivoTrue();
     }
 
     // Busca um médico pelo ID

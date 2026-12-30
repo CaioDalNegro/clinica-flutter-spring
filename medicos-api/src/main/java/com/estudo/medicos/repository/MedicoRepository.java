@@ -1,5 +1,6 @@
 package com.estudo.medicos.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,4 +16,5 @@ public interface MedicoRepository extends JpaRepository<Medico, Long> {
     boolean existsByEmail(String email);                    // Verifica se já existe um médico com o email informado
     boolean existsByCrmAndIdNot(String crm, Long id);       // Verifica se outro médico possui o CRM informado
     boolean existsByEmailAndIdNot(String email, Long id);   // Verifica se outro médico possui o email informado
+    List<Medico> findByAtivoTrue();                         // Busca apenas os médicos ativos
 }
