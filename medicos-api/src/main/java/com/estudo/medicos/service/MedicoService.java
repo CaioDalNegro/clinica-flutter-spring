@@ -89,7 +89,6 @@ public class MedicoService {
         medico.setEmail(medicoAtualizado.getEmail());
         medico.setTelefone(medicoAtualizado.getTelefone());
         medico.setEspecialidade(medicoAtualizado.getEspecialidade());
-        medico.setAtivo(medicoAtualizado.isAtivo());
 
         return medicoRepository.save(medico);
     }

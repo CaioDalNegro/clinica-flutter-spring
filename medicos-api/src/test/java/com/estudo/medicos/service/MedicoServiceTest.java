@@ -112,7 +112,6 @@ class MedicoServiceTest {
         dados.setNome("Novo Nome");
         dados.setTelefone("11888888888");
         dados.setEspecialidade(Especialidade.PEDIATRIA);
-        dados.setAtivo(false);
 
         medicoService.atualizarMedico(id, dados);
         sincronizarComBanco();
@@ -123,7 +122,6 @@ class MedicoServiceTest {
         assertThat(atualizado.getEmail()).isEqualTo("nova@clinica.com");
         assertThat(atualizado.getTelefone()).isEqualTo("11888888888");
         assertThat(atualizado.getEspecialidade()).isEqualTo(Especialidade.PEDIATRIA);
-        assertThat(atualizado.isAtivo()).isFalse();
     }
 
     // Atualização mantendo o próprio CRM e email
@@ -211,6 +209,20 @@ class MedicoServiceTest {
         medico.setEspecialidade(Especialidade.CARDIOLOGIA);
         medico.setAtivo(true);
         return medico;
+    }
+
+    // Testa que a exclusão lógica não é revertida ao atualizar o médico
+    @Test
+    @DisplayName("Não deve reativar um médico inativo ao atualizar")
+    void naoDeveReativarMedicoAoAtualizar() {
+        Long id = salvar("CRM-1", "ana@clinica.com");
+        medicoService.excluirMedico(id);
+        sincronizarComBanco();
+
+        medicoService.atualizarMedico(id, novoMedico("CRM-1", "ana@clinica.com"));
+        sincronizarComBanco();
+
+        assertThat(medicoRepository.findById(id).orElseThrow().isAtivo()).isFalse();
     }
 
     // Salva direto pelo repositório, sem passar pelas regras do service
